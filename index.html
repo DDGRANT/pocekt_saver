@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>团队出勤六合彩礼物抽奖系统</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎱</text></svg>" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=4" />
   <!-- 引入 SheetJS 用于解析 Excel (.xlsx / .xls / .csv) -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
   <header>
     <h1>🎱 团队出勤六合彩 · 礼物大抽奖</h1>
-    <p class="subtitle">1 次出勤 = 1 注六合彩（6 个正码 + 1 个特别号）｜ 支持 Excel / TXT 批量导入与逐号修改</p>
+    <p class="subtitle">1 次出勤 = 1 注六合彩（每注 6 个号码，开奖摇出 6 个正码 + 1 个特别号）｜ 支持 Excel / TXT 批量导入与逐号修改</p>
   </header>
 
   <main class="container">
@@ -40,16 +40,16 @@
         <button id="addMemberBtn" class="btn-primary">+ 添加</button>
       </div>
 
-      <!-- 规则模式选择：全部固定为 6 个正码 + 1 个特别号 -->
+      <!-- 规则模式选择：每注固定 6 个号码，开奖开 6 正码 + 1 特别号 -->
       <div class="rule-box">
         <label>号码范围：</label>
         <select id="poolMode">
-          <option value="auto" selected>智能范围（固定6+1，按总注数调整上限以易中奖）</option>
-          <option value="pool15">紧凑池（1~15 选 6+1，极高概率中奖）</option>
-          <option value="pool25">中量池（1~25 选 6+1，适中中奖率）</option>
-          <option value="standard">标准六合彩（1~49 选 6+1，官方原版范围）</option>
+          <option value="auto" selected>智能范围（每注6个号，按总注数调整上限以易中奖）</option>
+          <option value="pool15">紧凑池（1~15 选 6 个号，极高概率中奖）</option>
+          <option value="pool25">中量池（1~25 选 6 个号，适中中奖率）</option>
+          <option value="standard">标准六合彩（1~49 选 6 个号，官方原版范围）</option>
         </select>
-        <span id="poolInfo" class="badge">当前规则: 1~15 选 6+1</span>
+        <span id="poolInfo" class="badge">当前规则: 1~14 选 6 个号</span>
       </div>
 
       <div class="action-bar">
@@ -64,7 +64,7 @@
             <tr>
               <th>成员名</th>
               <th>出勤(注)</th>
-              <th>注单预览 / 逐号改号</th>
+              <th>注单预览（每注6号）</th>
               <th>操作</th>
             </tr>
           </thead>
@@ -91,7 +91,7 @@
           <div id="stageStatus" class="stage-status">搅珠机静止待命中，请先生成注单</div>
         </div>
 
-        <!-- 开奖结果展示槽（固定 6 个正码 + 1 个特别号） -->
+        <!-- 开奖结果展示槽（6 个正码 + 1 个特别号） -->
         <div class="result-slots">
           <div class="regular-balls" id="regularSlots"></div>
           <div class="plus-sign">+</div>
@@ -112,16 +112,14 @@
     </section>
   </main>
 
-  <!-- 手动逐号编辑某人注单的弹窗 -->
+  <!-- 手动逐号编辑某人注单的弹窗（每注6个一样普通的数字格） -->
   <div id="ticketModal" class="modal hidden">
     <div class="modal-content">
       <div class="modal-header">
         <h3 id="modalTitle">编辑注单</h3>
-        <p class="hint" id="modalRuleHint">每个输入框独立填写 1 个号码（6 个正码 + 1 个特别号，不可重复）</p>
+        <p class="hint" id="modalRuleHint">每注 6 个一样独立的输入框，填写 6 个不重复数字</p>
       </div>
-      <div id="modalTicketRows" class="modal-ticket-rows">
-        <!-- 由 JS 渲染每一注的 6+1 独立数字输入框 -->
-      </div>
+      <div id="modalTicketRows" class="modal-ticket-rows"></div>
       <div class="modal-actions">
         <button id="modalRandomBtn" class="btn-secondary">🎲 全部随机重生成</button>
         <button id="modalSaveBtn" class="btn-primary">💾 保存注单</button>
@@ -130,6 +128,6 @@
     </div>
   </div>
 
-  <script src="script.js"></script>
+  <script src="script.js?v=4"></script>
 </body>
 </html>
