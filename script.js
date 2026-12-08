@@ -219,8 +219,7 @@ document.getElementById("txtInput").addEventListener("change", function (e) {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = function (evt) {
-    const lines = evt.target.result.split(/?
-/);
+    const lines = evt.target.result.split(/\r?\n/);
     let count = 0;
     lines.forEach(line => {
       line = line.trim();
@@ -268,8 +267,7 @@ function openTicketModal(id) {
     `当前规则：1~${rule.maxNum} 选 ${rule.pickCount} 个正码 + 1 个特别号（格式：01 05 11 + 09）`;
 
   if (m.tickets.length === 0) generateTicketsForMember(m);
-  document.getElementById("modalTextarea").value = m.tickets.map(formatTicket).join("
-");
+  document.getElementById("modalTextarea").value = m.tickets.map(formatTicket).join("\n");
   document.getElementById("ticketModal").classList.remove("hidden");
 }
 
@@ -277,16 +275,14 @@ document.getElementById("modalRandomBtn").addEventListener("click", () => {
   const m = members.find(x => x.id === editingMemberId);
   if (!m) return;
   generateTicketsForMember(m);
-  document.getElementById("modalTextarea").value = m.tickets.map(formatTicket).join("
-");
+  document.getElementById("modalTextarea").value = m.tickets.map(formatTicket).join("\n");
 });
 
 document.getElementById("modalSaveBtn").addEventListener("click", () => {
   const m = members.find(x => x.id === editingMemberId);
   if (!m) return;
   const rule = getCurrentRule();
-  const lines = document.getElementById("modalTextarea").value.split(/?
-/).filter(l => l.trim());
+  const lines = document.getElementById("modalTextarea").value.split(/\r?\n/).filter(l => l.trim());
   const parsed = [];
 
   for (let i = 0; i < lines.length; i++) {
