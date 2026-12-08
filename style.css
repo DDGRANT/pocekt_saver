@@ -32,7 +32,7 @@ header h1 { color: var(--gold); font-size: 1.8rem; letter-spacing: 1px; }
 .subtitle { color: var(--text-muted); font-size: 0.9rem; margin-top: 6px; }
 
 .container {
-  max-width: 1360px;
+  max-width: 1380px;
   margin: 20px auto;
   padding: 0 16px;
   display: grid;
@@ -67,10 +67,10 @@ h2 {
   margin-bottom: 10px;
 }
 
-.hint { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 12px; }
+.hint { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 10px; }
 code { background: #283046; padding: 2px 5px; border-radius: 4px; color: #ffd166; }
 
-input, select, textarea {
+input, select {
   background: #141824;
   border: 1px solid var(--border-color);
   color: var(--text-main);
@@ -79,7 +79,7 @@ input, select, textarea {
   font-size: 0.9rem;
 }
 
-input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold); }
+input:focus, select:focus { outline: none; border-color: var(--gold); }
 
 button, .file-btn {
   cursor: pointer;
@@ -149,7 +149,6 @@ th { background: #151924; position: sticky; top: 0; color: var(--text-muted); }
 }
 
 .prize-item label { font-size: 0.8rem; color: var(--gold); font-weight: bold; }
-.prize-item span { font-size: 0.75rem; color: var(--text-muted); }
 
 /* 开奖舞台 */
 .stage {
@@ -180,26 +179,26 @@ th { background: #151924; position: sticky; top: 0; color: var(--text-muted); }
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
   margin: 16px 0 20px;
 }
 
-.regular-balls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-.plus-sign { font-size: 1.5rem; font-weight: bold; color: var(--gold); }
+.regular-balls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.plus-sign { font-size: 1.5rem; font-weight: bold; color: var(--gold); margin: 0 2px; }
 .special-ball-wrap { display: flex; flex-direction: column; align-items: center; }
 .special-label { font-size: 0.72rem; color: var(--gold); margin-top: 3px; }
 
 .ball-slot {
-  width: 50px;
-  height: 50px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   background: #1e2436;
   border: 2px dashed #475569;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.25rem;
+  font-size: 1.15rem;
   font-weight: bold;
   color: #64748b;
   transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
@@ -266,21 +265,96 @@ th { background: #151924; position: sticky; top: 0; color: var(--text-muted); }
   margin: 3px 6px 3px 0;
 }
 
-/* 弹窗 */
+/* 独立格逐号编辑弹窗 */
 .hidden { display: none !important; }
 .modal {
   position: fixed; inset: 0;
-  background: rgba(0,0,0,0.75);
+  background: rgba(0,0,0,0.78);
   display: flex; align-items: center; justify-content: center;
   z-index: 999;
 }
 .modal-content {
   background: var(--panel-bg);
   border: 1px solid var(--gold);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 20px;
-  width: 90%;
-  max-width: 520px;
+  width: 94%;
+  max-width: 640px;
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
 }
-.modal-content textarea { width: 100%; margin: 10px 0; font-family: monospace; }
+.modal-header h3 { color: var(--gold); margin-bottom: 4px; }
+.modal-ticket-rows {
+  overflow-y: auto;
+  flex: 1;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: #131722;
+  padding: 10px;
+  margin: 8px 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ticket-edit-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  background: #1b2030;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #2b334a;
+}
+.ticket-row-label {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  min-width: 56px;
+  font-weight: bold;
+}
+.num-cell {
+  width: 48px;
+  height: 36px;
+  text-align: center;
+  font-weight: bold;
+  font-size: 0.95rem;
+  padding: 4px;
+  border-radius: 6px;
+  background: #0f131d;
+  border: 1px solid #3f4b6e;
+  color: #fff;
+}
+.num-cell:focus {
+  border-color: var(--gold);
+  background: #1e263b;
+}
+.num-cell.special-cell {
+  border-color: var(--gold);
+  color: #ffd166;
+  background: #241e12;
+}
+/* 隐藏数字输入框自带上下箭头，更清爽 */
+.num-cell::-webkit-outer-spin-button,
+.num-cell::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.num-cell[type=number] {
+  -moz-appearance: textfield;
+}
+.row-plus {
+  color: var(--gold);
+  font-weight: bold;
+  font-size: 1.1rem;
+  margin: 0 2px;
+}
+.row-rand-btn {
+  margin-left: auto;
+  padding: 4px 8px;
+  font-size: 0.76rem;
+  background: #2c3550;
+  color: #cbd5e1;
+}
+.row-rand-btn:hover { background: #3b476b; color: #fff; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }

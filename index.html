@@ -12,7 +12,7 @@
 <body>
   <header>
     <h1>🎱 团队出勤六合彩 · 礼物大抽奖</h1>
-    <p class="subtitle">1 次出勤 = 1 注六合彩 ｜ 支持 Excel / TXT 批量导入与自动配号</p>
+    <p class="subtitle">1 次出勤 = 1 注六合彩（6 个正码 + 1 个特别号）｜ 支持 Excel / TXT 批量导入与逐号修改</p>
   </header>
 
   <main class="container">
@@ -40,15 +40,16 @@
         <button id="addMemberBtn" class="btn-primary">+ 添加</button>
       </div>
 
-      <!-- 规则模式选择 -->
+      <!-- 规则模式选择：全部固定为 6 个正码 + 1 个特别号 -->
       <div class="rule-box">
-        <label>号码池模式：</label>
+        <label>号码范围：</label>
         <select id="poolMode">
-          <option value="auto" selected>智能适配池（推荐：确保有人中奖）</option>
-          <option value="standard">标准六合彩（1~49 选 6+1，极难中奖）</option>
-          <option value="mini">迷你六合彩（1~15 选 4+1，高概率中奖）</option>
+          <option value="auto" selected>智能范围（固定6+1，按总注数调整上限以易中奖）</option>
+          <option value="pool15">紧凑池（1~15 选 6+1，极高概率中奖）</option>
+          <option value="pool25">中量池（1~25 选 6+1，适中中奖率）</option>
+          <option value="standard">标准六合彩（1~49 选 6+1，官方原版范围）</option>
         </select>
-        <span id="poolInfo" class="badge">当前池: 1~20 选 4+1</span>
+        <span id="poolInfo" class="badge">当前规则: 1~15 选 6+1</span>
       </div>
 
       <div class="action-bar">
@@ -63,7 +64,7 @@
             <tr>
               <th>成员名</th>
               <th>出勤(注)</th>
-              <th>注单预览 / 手动改号</th>
+              <th>注单预览 / 逐号改号</th>
               <th>操作</th>
             </tr>
           </thead>
@@ -87,10 +88,10 @@
         <!-- 搅珠机滚筒 -->
         <div class="drum-wrapper">
           <canvas id="drumCanvas" width="260" height="260"></canvas>
-          <div id="stageStatus" class="stage-status">准备就绪，请先生成注单</div>
+          <div id="stageStatus" class="stage-status">搅珠机静止待命中，请先生成注单</div>
         </div>
 
-        <!-- 开奖结果展示槽 -->
+        <!-- 开奖结果展示槽（固定 6 个正码 + 1 个特别号） -->
         <div class="result-slots">
           <div class="regular-balls" id="regularSlots"></div>
           <div class="plus-sign">+</div>
@@ -100,7 +101,7 @@
           </div>
         </div>
 
-        <button id="startDrawBtn" class="btn-start">🔥 开始正式开奖（约30秒）</button>
+        <button id="startDrawBtn" class="btn-start">🔥 开始正式开奖（约35秒）</button>
       </div>
 
       <!-- 中奖榜单 -->
@@ -111,15 +112,19 @@
     </section>
   </main>
 
-  <!-- 手动编辑某人注单的弹窗 -->
+  <!-- 手动逐号编辑某人注单的弹窗 -->
   <div id="ticketModal" class="modal hidden">
     <div class="modal-content">
-      <h3 id="modalTitle">编辑注单</h3>
-      <p class="hint" id="modalRuleHint">每行一注，正码用空格分隔，+号后为特别号（例：03 08 12 19 + 05）</p>
-      <textarea id="modalTextarea" rows="10"></textarea>
+      <div class="modal-header">
+        <h3 id="modalTitle">编辑注单</h3>
+        <p class="hint" id="modalRuleHint">每个输入框独立填写 1 个号码（6 个正码 + 1 个特别号，不可重复）</p>
+      </div>
+      <div id="modalTicketRows" class="modal-ticket-rows">
+        <!-- 由 JS 渲染每一注的 6+1 独立数字输入框 -->
+      </div>
       <div class="modal-actions">
-        <button id="modalRandomBtn" class="btn-secondary">随机重生成此人注单</button>
-        <button id="modalSaveBtn" class="btn-primary">保存注单</button>
+        <button id="modalRandomBtn" class="btn-secondary">🎲 全部随机重生成</button>
+        <button id="modalSaveBtn" class="btn-primary">💾 保存注单</button>
         <button id="modalCloseBtn" class="btn-danger">取消</button>
       </div>
     </div>

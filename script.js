@@ -1,19 +1,23 @@
 // ================= 全局状态 =================
-let members = []; // { id, name, attend, tickets: [ { regular: [], special: num } ] }
+let members = []; // { id, name, attend, tickets: [ { regular: [6个号], special: 1个特码 } ] }
 let editingMemberId = null;
 let isDrawing = false;
+let isDrumSpinning = false; // 搅珠机运动状态锁：默认静止！
 
-// 六级奖项默认配置
+// 真实六合彩固定 6 个正码 + 1 个特别号
+const PICK_COUNT = 6;
+
+// 六级奖项配置（完全对应真实六合彩中奖等级）
 const prizeTiers = [
-  { level: 1, name: "一等奖（全中正码）", defaultGift: "特等大奖 / 500元" },
-  { level: 2, name: "二等奖（中N-1正码+特码）", defaultGift: "一等好礼 / 200元" },
-  { level: 3, name: "三等奖（中N-1正码）", defaultGift: "二等好礼 / 100元" },
-  { level: 4, name: "四等奖（中N-2正码+特码）", defaultGift: "三等好礼 / 50元" },
-  { level: 5, name: "五等奖（中N-2正码）", defaultGift: "幸运礼物 / 20元" },
-  { level: 6, name: "六等奖（中N-3正码+特码）", defaultGift: "参与纪念奖" }
+  { level: 1, name: "一等奖（中 6 个正码）", defaultGift: "特等大奖 / 500元" },
+  { level: 2, name: "二等奖（中 5 正码 + 特别号）", defaultGift: "一等好礼 / 200元" },
+  { level: 3, name: "三等奖（中 5 个正码）", defaultGift: "二等好礼 / 100元" },
+  { level: 4, name: "四等奖（中 4 正码 + 特别号）", defaultGift: "三等好礼 / 50元" },
+  { level: 5, name: "五等奖（中 4 个正码）", defaultGift: "幸运礼物 / 20元" },
+  { level: 6, name: "六等奖（中 3 正码 + 特别号）", defaultGift: "参与纪念奖" }
 ];
 
-// 香港六合彩经典红蓝绿波分段（支持动态扩展至49）
+// 香港六合彩经典红蓝绿波分段
 const RED_NUMS = new Set([1, 2, 7, 8, 12, 13, 18, 19, 23, 24, 29, 30, 34, 35, 40, 45, 46]);
 const BLUE_NUMS = new Set([3, 4, 9, 10, 14, 15, 20, 25, 26, 31, 36, 37, 41, 42, 47, 48]);
 function getBallColorClass(num) {
@@ -22,40 +26,43 @@ function getBallColorClass(num) {
   return "ball-green";
 }
 
-// ================= 初始化与规则计算 =================
+// ================= 初始化与规则计算（固定 6+1） =================
 function getCurrentRule() {
   const mode = document.getElementById("poolMode").value;
   const totalTix = members.reduce((sum, m) => sum + m.attend, 0);
 
   if (mode === "standard") {
-    return { maxNum: 49, pickCount: 6, label: "标准六合彩: 1~49 选 6+1" };
+    return { maxNum: 49, pickCount: PICK_COUNT, label: "标准六合彩: 1~49 选 6+1" };
   }
-  if (mode === "mini") {
-    return { maxNum: 15, pickCount: 4, label: "迷你六合彩: 1~15 选 4+1" };
+  if (mode === "pool25") {
+    return { maxNum: 25, pickCount: PICK_COUNT, label: "中量池: 1~25 选 6+1" };
+  }
+  if (mode === "pool15") {
+    return { maxNum: 15, pickCount: PICK_COUNT, label: "紧凑池: 1~15 选 6+1" };
   }
 
-  // 智能适配模式：根据总注数调整池子大小，保证大概率开出中奖者
-  if (totalTix <= 30) {
-    return { maxNum: 12, pickCount: 3, label: `智能池(${totalTix}注): 1~12 选 3+1` };
-  } else if (totalTix <= 120) {
-    return { maxNum: 18, pickCount: 4, label: `智能池(${totalTix}注): 1~18 选 4+1` };
-  } else if (totalTix <= 400) {
-    return { maxNum: 25, pickCount: 5, label: `智能池(${totalTix}注): 1~25 选 5+1` };
+  // 智能范围模式：固定 6 个正码 + 1 个特别号，仅调整号码上限以控制中奖率
+  if (totalTix <= 50) {
+    return { maxNum: 14, pickCount: PICK_COUNT, label: `智能范围(${totalTix}注): 1~14 选 6+1` };
+  } else if (totalTix <= 200) {
+    return { maxNum: 20, pickCount: PICK_COUNT, label: `智能范围(${totalTix}注): 1~20 选 6+1` };
+  } else if (totalTix <= 600) {
+    return { maxNum: 30, pickCount: PICK_COUNT, label: `智能范围(${totalTix}注): 1~30 选 6+1` };
   } else {
-    return { maxNum: 36, pickCount: 6, label: `智能池(${totalTix}注): 1~36 选 6+1` };
+    return { maxNum: 49, pickCount: PICK_COUNT, label: `智能范围(${totalTix}注): 1~49 选 6+1` };
   }
 }
 
 function updateRuleDisplay() {
   const rule = getCurrentRule();
   document.getElementById("poolInfo").textContent = rule.label;
-  renderEmptySlots(rule.pickCount);
+  renderEmptySlots();
 }
 
-function renderEmptySlots(pickCount) {
+function renderEmptySlots() {
   const container = document.getElementById("regularSlots");
   container.innerHTML = "";
-  for (let i = 0; i < pickCount; i++) {
+  for (let i = 0; i < PICK_COUNT; i++) {
     const div = document.createElement("div");
     div.className = "ball-slot";
     div.textContent = "?";
@@ -77,15 +84,14 @@ function initPrizesUI() {
 }
 
 // ================= 号码生成与格式化 =================
-function generateSingleTicket(maxNum, pickCount) {
+function generateSingleTicket(maxNum) {
   const pool = Array.from({ length: maxNum }, (_, i) => i + 1);
-  // 洗牌抽取 pickCount + 1 个不重复号码
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  const regular = pool.slice(0, pickCount).sort((a, b) => a - b);
-  const special = pool[pickCount];
+  const regular = pool.slice(0, PICK_COUNT).sort((a, b) => a - b);
+  const special = pool[PICK_COUNT];
   return { regular, special };
 }
 
@@ -101,7 +107,7 @@ function generateTicketsForMember(member) {
   const rule = getCurrentRule();
   member.tickets = [];
   for (let i = 0; i < member.attend; i++) {
-    member.tickets.push(generateSingleTicket(rule.maxNum, rule.pickCount));
+    member.tickets.push(generateSingleTicket(rule.maxNum));
   }
 }
 
@@ -110,7 +116,7 @@ function generateAllTickets() {
   updateRuleDisplay();
   members.forEach(m => generateTicketsForMember(m));
   renderTable();
-  document.getElementById("stageStatus").textContent = "✅ 全员注单已生成，随时可以开始开奖！";
+  document.getElementById("stageStatus").textContent = "✅ 全员注单已生成（6+1），随时可以开始开奖！";
 }
 
 // ================= 人员管理与渲染 =================
@@ -146,14 +152,13 @@ function renderTable() {
       <td><input type="number" class="attend-input" min="1" max="500" value="${m.attend}" data-id="${m.id}" /></td>
       <td class="ticket-preview">${previewText}</td>
       <td>
-        <button class="btn-secondary edit-tix-btn" data-id="${m.id}" style="padding:4px 8px;font-size:0.78rem;">改号</button>
+        <button class="btn-secondary edit-tix-btn" data-id="${m.id}" style="padding:4px 8px;font-size:0.78rem;">逐号改号</button>
         <button class="btn-danger del-btn" data-id="${m.id}" style="padding:4px 8px;font-size:0.78rem;">删</button>
       </td>
     `;
     tbody.appendChild(tr);
   });
 
-  // 绑定事件
   document.querySelectorAll(".attend-input").forEach(inp => {
     inp.addEventListener("change", e => {
       const m = members.find(x => String(x.id) === e.target.dataset.id);
@@ -199,7 +204,6 @@ document.getElementById("excelInput").addEventListener("change", function (e) {
       if (!row || row.length < 2) return;
       const name = String(row[0]).trim();
       const attend = parseInt(row[1], 10);
-      // 跳过表头
       if (idx === 0 && isNaN(attend)) return;
       if (name && !isNaN(attend) && attend > 0) {
         upsertMember(name, attend);
@@ -224,7 +228,6 @@ document.getElementById("txtInput").addEventListener("change", function (e) {
     lines.forEach(line => {
       line = line.trim();
       if (!line) return;
-      // 支持空格、Tab、逗号、冒号分隔
       const parts = line.split(/[\s,，:：]+/);
       if (parts.length >= 2) {
         const attend = parseInt(parts[parts.length - 1], 10);
@@ -256,7 +259,66 @@ document.getElementById("downloadTplBtn").addEventListener("click", () => {
   XLSX.writeFile(wb, "团队出勤六合彩导入模板.xlsx");
 });
 
-// ================= 手动编辑注单弹窗 =================
+// ================= 手动逐号编辑注单弹窗（每个号码独立输入框） =================
+function renderModalTicketRows(tickets) {
+  const container = document.getElementById("modalTicketRows");
+  const rule = getCurrentRule();
+  container.innerHTML = "";
+
+  tickets.forEach((t, rowIdx) => {
+    const rowDiv = document.createElement("div");
+    rowDiv.className = "ticket-edit-row";
+
+    const label = document.createElement("span");
+    label.className = "ticket-row-label";
+    label.textContent = `第 ${rowIdx + 1} 注:`;
+    rowDiv.appendChild(label);
+
+    // 6 个正码独立输入框
+    for (let c = 0; c < PICK_COUNT; c++) {
+      const inp = document.createElement("input");
+      inp.type = "number";
+      inp.min = "1";
+      inp.max = String(rule.maxNum);
+      inp.className = "num-cell reg-cell";
+      inp.value = t.regular[c] !== undefined ? pad2(t.regular[c]) : "";
+      inp.title = `正码 ${c + 1} (1~${rule.maxNum})`;
+      rowDiv.appendChild(inp);
+    }
+
+    // + 号分隔符
+    const plus = document.createElement("span");
+    plus.className = "row-plus";
+    plus.textContent = "+";
+    rowDiv.appendChild(plus);
+
+    // 1 个特别号独立输入框
+    const spInp = document.createElement("input");
+    spInp.type = "number";
+    spInp.min = "1";
+    spInp.max = String(rule.maxNum);
+    spInp.className = "num-cell special-cell sp-cell";
+    spInp.value = t.special !== undefined ? pad2(t.special) : "";
+    spInp.title = `特别号 (1~${rule.maxNum})`;
+    rowDiv.appendChild(spInp);
+
+    // 单注随机按钮
+    const randRowBtn = document.createElement("button");
+    randRowBtn.type = "button";
+    randRowBtn.className = "row-rand-btn";
+    randRowBtn.textContent = "随机此注";
+    randRowBtn.addEventListener("click", () => {
+      const fresh = generateSingleTicket(rule.maxNum);
+      const regInputs = rowDiv.querySelectorAll(".reg-cell");
+      regInputs.forEach((el, i) => { el.value = pad2(fresh.regular[i]); });
+      spInp.value = pad2(fresh.special);
+    });
+    rowDiv.appendChild(randRowBtn);
+
+    container.appendChild(rowDiv);
+  });
+}
+
 function openTicketModal(id) {
   const m = members.find(x => String(x.id) === String(id));
   if (!m) return;
@@ -264,10 +326,10 @@ function openTicketModal(id) {
   const rule = getCurrentRule();
   document.getElementById("modalTitle").textContent = `编辑【${m.name}】的注单（共 ${m.attend} 注）`;
   document.getElementById("modalRuleHint").textContent =
-    `当前规则：1~${rule.maxNum} 选 ${rule.pickCount} 个正码 + 1 个特别号（格式：01 05 11 + 09）`;
+    `当前范围：1 ~ ${rule.maxNum}，每注独立填写 6 个正码 + 1 个特别号（共 7 个不重复数字）`;
 
   if (m.tickets.length === 0) generateTicketsForMember(m);
-  document.getElementById("modalTextarea").value = m.tickets.map(formatTicket).join("\n");
+  renderModalTicketRows(m.tickets);
   document.getElementById("ticketModal").classList.remove("hidden");
 }
 
@@ -275,25 +337,31 @@ document.getElementById("modalRandomBtn").addEventListener("click", () => {
   const m = members.find(x => x.id === editingMemberId);
   if (!m) return;
   generateTicketsForMember(m);
-  document.getElementById("modalTextarea").value = m.tickets.map(formatTicket).join("\n");
+  renderModalTicketRows(m.tickets);
 });
 
 document.getElementById("modalSaveBtn").addEventListener("click", () => {
   const m = members.find(x => x.id === editingMemberId);
   if (!m) return;
   const rule = getCurrentRule();
-  const lines = document.getElementById("modalTextarea").value.split(/\r?\n/).filter(l => l.trim());
+  const rowDivs = document.querySelectorAll("#modalTicketRows .ticket-edit-row");
   const parsed = [];
 
-  for (let i = 0; i < lines.length; i++) {
-    const parts = lines[i].split("+");
-    if (parts.length !== 2) return alert(`第 ${i + 1} 行格式错误，必须包含 "+" 分隔特别号！`);
-    const reg = parts[0].trim().split(/\s+/).map(Number);
-    const sp = Number(parts[1].trim());
+  for (let i = 0; i < rowDivs.length; i++) {
+    const regEls = rowDivs[i].querySelectorAll(".reg-cell");
+    const spEl = rowDivs[i].querySelector(".sp-cell");
+
+    const reg = Array.from(regEls).map(el => parseInt(el.value, 10));
+    const sp = parseInt(spEl.value, 10);
     const all = [...reg, sp];
-    if (reg.length !== rule.pickCount || new Set(all).size !== rule.pickCount + 1 || all.some(n => isNaN(n) || n < 1 || n > rule.maxNum)) {
-      return alert(`第 ${i + 1} 行号码不合法：需在 1~${rule.maxNum} 之间且包含 ${rule.pickCount} 个不重复正码 + 1 个特别号。`);
+
+    if (all.some(n => isNaN(n) || n < 1 || n > rule.maxNum)) {
+      return alert(`第 ${i + 1} 注存在空缺或超出范围的数字！所有号码必须在 1 ~ ${rule.maxNum} 之间。`);
     }
+    if (new Set(all).size !== PICK_COUNT + 1) {
+      return alert(`第 ${i + 1} 注存在重复号码！同一注的 6 个正码和 1 个特别号必须互不相同。`);
+    }
+
     parsed.push({ regular: reg.sort((a, b) => a - b), special: sp });
   }
 
@@ -308,37 +376,63 @@ document.getElementById("modalCloseBtn").addEventListener("click", () => {
   document.getElementById("ticketModal").classList.add("hidden");
 });
 
-// ================= 搅珠机 Canvas 物理碰撞动画 =================
+// ================= 搅珠机 Canvas（默认完全静止，仅在抽取时旋转碰撞） =================
 const canvas = document.getElementById("drumCanvas");
 const ctx = canvas.getContext("2d");
 let drumBalls = [];
-let drumSpeedMultiplier = 1; // 1 为待机慢速，12 为开奖高速狂飙
+let bladeAngle = 0;
+let drumSpeedMultiplier = 0; // 0 = 完全静止
 
 function initDrumBalls() {
   drumBalls = [];
+  // 静止时让彩球自然沉落在底部圆弧内，更逼真
   for (let i = 1; i <= 28; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const dist = Math.random() * 85;
+    const col = (i - 1) % 7;
+    const row = Math.floor((i - 1) / 7);
+    const x = 76 + col * 18 + (row % 2) * 6;
+    const y = 175 + row * 17;
     drumBalls.push({
       num: i,
-      x: 130 + Math.cos(angle) * dist,
-      y: 130 + Math.sin(angle) * dist,
-      vx: (Math.random() - 0.5) * 2.5,
-      vy: (Math.random() - 0.5) * 2.5,
+      x: x,
+      y: y,
+      vx: (Math.random() - 0.5) * 2.6,
+      vy: (Math.random() - 0.5) * 2.6,
       color: RED_NUMS.has(i) ? "#e74c3c" : BLUE_NUMS.has(i) ? "#3498db" : "#2ecc71"
     });
   }
 }
 
-function animateDrum() {
+function drawDrumFrame() {
   ctx.clearRect(0, 0, 260, 260);
   const cx = 130, cy = 130, maxR = 114;
 
-  // 绘制中心搅拌叶片视觉
+  // 仅在旋转状态更新叶片角度与球体坐标
+  if (isDrumSpinning) {
+    bladeAngle += 0.06 * drumSpeedMultiplier;
+    drumBalls.forEach(b => {
+      b.x += b.vx * drumSpeedMultiplier;
+      b.y += b.vy * drumSpeedMultiplier;
+
+      const dx = b.x - cx;
+      const dy = b.y - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        b.x = cx + nx * maxR;
+        b.y = cy + ny * maxR;
+        const dot = b.vx * nx + b.vy * ny;
+        b.vx -= 2 * dot * nx + (Math.random() - 0.5) * 0.6;
+        b.vy -= 2 * dot * ny + (Math.random() - 0.5) * 0.6;
+      }
+    });
+  }
+
+  // 绘制中心搅拌叶片
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.rotate(Date.now() * 0.001 * drumSpeedMultiplier);
-  ctx.strokeStyle = "rgba(245, 185, 66, 0.18)";
+  ctx.rotate(bladeAngle);
+  ctx.strokeStyle = "rgba(245, 185, 66, 0.22)";
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.moveTo(-110, 0); ctx.lineTo(110, 0);
@@ -346,29 +440,16 @@ function animateDrum() {
   ctx.stroke();
   ctx.restore();
 
+  // 绘制彩球
   drumBalls.forEach(b => {
-    b.x += b.vx * drumSpeedMultiplier;
-    b.y += b.vy * drumSpeedMultiplier;
-
-    // 圆形边界反弹
-    const dx = b.x - cx;
-    const dy = b.y - cy;
-    const dist = Math.hypot(dx, dy);
-    if (dist > maxR) {
-      const nx = dx / dist;
-      const ny = dy / dist;
-      b.x = cx + nx * maxR;
-      b.y = cy + ny * maxR;
-      const dot = b.vx * nx + b.vy * ny;
-      b.vx -= 2 * dot * nx + (Math.random() - 0.5) * 0.6;
-      b.vy -= 2 * dot * ny + (Math.random() - 0.5) * 0.6;
-    }
-
-    // 绘制彩球
     ctx.beginPath();
     ctx.arc(b.x, b.y, 12, 0, Math.PI * 2);
     ctx.fillStyle = b.color;
     ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.35)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
     ctx.fillStyle = "#fff";
     ctx.font = "bold 10px sans-serif";
     ctx.textAlign = "center";
@@ -376,10 +457,27 @@ function animateDrum() {
     ctx.fillText(b.num, b.x, b.y);
   });
 
-  requestAnimationFrame(animateDrum);
+  if (isDrumSpinning) {
+    requestAnimationFrame(drawDrumFrame);
+  }
 }
 
-// ================= 长时长开奖流程与算奖 =================
+function startDrumSpin(speed = 9) {
+  drumSpeedMultiplier = speed;
+  if (!isDrumSpinning) {
+    isDrumSpinning = true;
+    requestAnimationFrame(drawDrumFrame);
+  }
+}
+
+function stopDrumSpin() {
+  isDrumSpinning = false;
+  drumSpeedMultiplier = 0;
+  initDrumBalls(); // 停止后彩球回落底部静止
+  drawDrumFrame();
+}
+
+// ================= 长时长开奖流程与算奖（固定 6 个正码 + 1 个特别号） =================
 const sleep = ms => new Promise(res => setTimeout(res, ms));
 
 document.getElementById("startDrawBtn").addEventListener("click", async () => {
@@ -397,22 +495,22 @@ document.getElementById("startDrawBtn").addEventListener("click", async () => {
   winnersBox.classList.add("hidden");
 
   const rule = getCurrentRule();
-  renderEmptySlots(rule.pickCount);
+  renderEmptySlots();
 
-  // 抽出一组最终开奖结果
-  const winningTicket = generateSingleTicket(rule.maxNum, rule.pickCount);
+  // 抽出一组最终开奖结果（6 正码 + 1 特别号）
+  const winningTicket = generateSingleTicket(rule.maxNum);
   const slotEls = document.querySelectorAll("#regularSlots .ball-slot");
 
-  // 阶段 1：预热高速搅珠（5秒）
-  drumSpeedMultiplier = 9;
-  statusEl.textContent = "🌀 搅珠机全速启动！正在充分打乱所有号码球...";
+  // 阶段 1：启动搅珠机预热（5秒）
+  startDrumSpin(9);
+  statusEl.textContent = "🌀 搅珠机启动！正在充分打乱所有号码球...";
   await sleep(5000);
 
-  // 阶段 2：逐个揭晓正码（每个球间隔 3.8 秒，营造悬念）
-  for (let i = 0; i < rule.pickCount; i++) {
+  // 阶段 2：逐个揭晓 6 个正码（每个球间隔 3.6 秒）
+  for (let i = 0; i < PICK_COUNT; i++) {
     const num = winningTicket.regular[i];
-    statusEl.textContent = `⏳ 正在抽取第 ${i + 1} 个正码球...`;
-    await sleep(3800);
+    statusEl.textContent = `⏳ 正在抽取第 ${i + 1} / 6 个正码球...`;
+    await sleep(3600);
 
     const slot = slotEls[i];
     slot.textContent = pad2(num);
@@ -422,7 +520,7 @@ document.getElementById("startDrawBtn").addEventListener("click", async () => {
 
   // 阶段 3：特别号压轴慢动作揭晓（6秒）
   await sleep(1500);
-  drumSpeedMultiplier = 13;
+  startDrumSpin(13);
   statusEl.textContent = "🔥 终极悬念！正在抽取决定二/四/六等奖的【特别号】...";
   await sleep(6000);
 
@@ -430,19 +528,20 @@ document.getElementById("startDrawBtn").addEventListener("click", async () => {
   const spSlot = document.getElementById("specialSlot");
   spSlot.textContent = pad2(spNum);
   spSlot.classList.add("ball-revealed", getBallColorClass(spNum), "ball-special-glow");
-  statusEl.textContent = `👑 本期特别号：【${pad2(spNum)}】！正在核对全员注单...`;
+  statusEl.textContent = `👑 本期特别号：【${pad2(spNum)}】！搅珠机停止，正在核对全员注单...`;
 
-  drumSpeedMultiplier = 1;
-  await sleep(1500);
+  // 抽完立即让搅珠机恢复静止
+  stopDrumSpin();
+  await sleep(1200);
 
   // 阶段 4：结算所有中奖名单
-  evaluateWinners(winningTicket, rule.pickCount);
+  evaluateWinners(winningTicket);
   statusEl.textContent = "🏆 开奖圆满结束！请查看下方中奖名单与礼物分配";
   btn.disabled = false;
   isDrawing = false;
 });
 
-function evaluateWinners(winTix, pickCount) {
+function evaluateWinners(winTix) {
   const winSet = new Set(winTix.regular);
   const results = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
 
@@ -452,14 +551,12 @@ function evaluateWinners(winTix, pickCount) {
       const spHit = t.special === winTix.special;
 
       let tier = 0;
-      if (regHits === pickCount) tier = 1;
-      else if (regHits === pickCount - 1 && spHit) tier = 2;
-      else if (regHits === pickCount - 1) tier = 3;
-      else if (regHits === pickCount - 2 && spHit && pickCount - 2 >= 1) tier = 4;
-      else if (regHits === pickCount - 2 && pickCount - 2 >= 1) tier = 5;
-      else if (regHits === pickCount - 3 && spHit && pickCount - 3 >= 1) tier = 6;
-      // 兜底：若为 3+1 模式，中 1 正码 + 特别号算六等奖
-      else if (pickCount === 3 && regHits === 1 && spHit) tier = 6;
+      if (regHits === 6) tier = 1;
+      else if (regHits === 5 && spHit) tier = 2;
+      else if (regHits === 5) tier = 3;
+      else if (regHits === 4 && spHit) tier = 4;
+      else if (regHits === 4) tier = 5;
+      else if (regHits === 3 && spHit) tier = 6;
 
       if (tier > 0) {
         results[tier].push({
@@ -518,8 +615,8 @@ document.getElementById("clearAllBtn").addEventListener("click", () => {
   }
 });
 
-// 启动初始化
+// 启动初始化：绘制静止状态的搅珠机
 initPrizesUI();
 updateRuleDisplay();
 initDrumBalls();
-animateDrum();
+drawDrumFrame();
