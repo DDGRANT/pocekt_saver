@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>团队出勤六合彩礼物抽奖系统</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- 引入 SheetJS 用于解析 Excel (.xlsx / .xls / .csv) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header>
+    <h1>🎱 团队出勤六合彩 · 礼物大抽奖</h1>
+    <p class="subtitle">1 次出勤 = 1 注六合彩 ｜ 支持 Excel / TXT 批量导入与自动配号</p>
+  </header>
+
+  <main class="container">
+    <!-- 左侧：数据导入与人员管理 -->
+    <section class="panel left-panel">
+      <h2>1. 人员与出勤导入</h2>
+      
+      <div class="import-box">
+        <label class="file-btn">
+          📂 导入 Excel / CSV
+          <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" hidden />
+        </label>
+        <label class="file-btn">
+          📄 导入 TXT 文本
+          <input type="file" id="txtInput" accept=".txt" hidden />
+        </label>
+        <button id="downloadTplBtn" class="btn-secondary">⬇ 下载Excel模板</button>
+      </div>
+      <p class="hint">TXT 格式示例：每行写 <code>名字 出勤数</code>（如 <code>18thVA_张三 15</code>）</p>
+
+      <!-- 手动添加 -->
+      <div class="add-row">
+        <input type="text" id="newName" placeholder="输入成员名称" />
+        <input type="number" id="newAttend" min="1" max="500" value="1" placeholder="出勤(注数)" />
+        <button id="addMemberBtn" class="btn-primary">+ 添加</button>
+      </div>
+
+      <!-- 规则模式选择 -->
+      <div class="rule-box">
+        <label>号码池模式：</label>
+        <select id="poolMode">
+          <option value="auto" selected>智能适配池（推荐：确保有人中奖）</option>
+          <option value="standard">标准六合彩（1~49 选 6+1，极难中奖）</option>
+          <option value="mini">迷你六合彩（1~15 选 4+1，高概率中奖）</option>
+        </select>
+        <span id="poolInfo" class="badge">当前池: 1~20 选 4+1</span>
+      </div>
+
+      <div class="action-bar">
+        <button id="genAllTicketsBtn" class="btn-gold">🎲 一键自动生成全员注单</button>
+        <button id="clearAllBtn" class="btn-danger">清空名单</button>
+      </div>
+
+      <!-- 成员列表 -->
+      <div class="table-wrap">
+        <table id="memberTable">
+          <thead>
+            <tr>
+              <th>成员名</th>
+              <th>出勤(注)</th>
+              <th>注单预览 / 手动改号</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="stats-bar">
+        总人数：<strong id="totalPeople">0</strong> 人 ｜ 总注数：<strong id="totalTickets">0</strong> 注
+      </div>
+    </section>
+
+    <!-- 右侧：奖项设置与开奖舞台 -->
+    <section class="panel right-panel">
+      <h2>2. 奖项与礼物设置</h2>
+      <div class="prizes-grid" id="prizesGrid">
+        <!-- 由 JS 动态渲染六级奖项输入框 -->
+      </div>
+
+      <h2>3. 搅珠开奖现场</h2>
+      <div class="stage">
+        <!-- 搅珠机滚筒 -->
+        <div class="drum-wrapper">
+          <canvas id="drumCanvas" width="260" height="260"></canvas>
+          <div id="stageStatus" class="stage-status">准备就绪，请先生成注单</div>
+        </div>
+
+        <!-- 开奖结果展示槽 -->
+        <div class="result-slots">
+          <div class="regular-balls" id="regularSlots"></div>
+          <div class="plus-sign">+</div>
+          <div class="special-ball-wrap">
+            <div id="specialSlot" class="ball-slot special">特</div>
+            <span class="special-label">特别号</span>
+          </div>
+        </div>
+
+        <button id="startDrawBtn" class="btn-start">🔥 开始正式开奖（约30秒）</button>
+      </div>
+
+      <!-- 中奖榜单 -->
+      <div id="winnersSection" class="winners-box hidden">
+        <h3>🏆 本期中奖名单与礼物分配</h3>
+        <div id="winnersList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 手动编辑某人注单的弹窗 -->
+  <div id="ticketModal" class="modal hidden">
+    <div class="modal-content">
+      <h3 id="modalTitle">编辑注单</h3>
+      <p class="hint" id="modalRuleHint">每行一注，正码用空格分隔，+号后为特别号（例：03 08 12 19 + 05）</p>
+      <textarea id="modalTextarea" rows="10"></textarea>
+      <div class="modal-actions">
+        <button id="modalRandomBtn" class="btn-secondary">随机重生成此人注单</button>
+        <button id="modalSaveBtn" class="btn-primary">保存注单</button>
+        <button id="modalCloseBtn" class="btn-danger">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
